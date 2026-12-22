@@ -20,6 +20,22 @@ button{border:0;border-radius:10px;background:var(--blue);color:white;padding:10
 .toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:14px;margin-top:20px}.pill{background:#edf3fb;color:#426080;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:750}
 footer{color:#6b7890;font-size:13px;text-align:center;padding:20px;line-height:1.7}a{color:#285fa8}
 @media(max-width:760px){.layout{grid-template-columns:1fr}nav{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:4px}.chapter{width:100%;margin-top:10px}.lesson{width:auto;flex:1 1 145px}.toolbar{flex-wrap:wrap}}
+
+.art{min-height:190px;padding:18px 12px;background:radial-gradient(circle at 50% 35%,#fff 0,#eef5ff 75%);border-radius:18px;position:relative;overflow:hidden}
+.visual-scene{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;min-height:125px;width:100%}
+.visual-item{border:2px solid #d8e5f5;background:white;border-radius:18px;min-width:58px;min-height:58px;padding:8px;font-size:34px;cursor:pointer;box-shadow:0 4px 0 #d9e4f2;transition:transform .25s,background .25s;animation:popIn .35s both}
+.visual-item:hover{transform:translateY(-5px) rotate(-3deg)}.visual-item.tapped{background:#fff1bd;border-color:#e9b83f;transform:translateY(-7px) scale(1.08)}
+.visual-tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}.visual-tools button{font-size:13px;padding:8px 12px}
+.visual-note{font-size:13px;color:#5d718d;min-height:22px;margin-top:5px}
+@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}70%{transform:rotate(9deg)}}
+.visual-item.wiggle{animation:wiggle .45s ease}
+.shape-svg{width:94px;height:94px;overflow:visible;filter:drop-shadow(0 5px 3px #cbd8e8);transition:transform .45s}
+.shape-svg.spin{transform:rotate(90deg)}.shape-svg.flip{transform:scaleX(-1)}
+.number-track{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:440px}
+.track-cell{width:39px;height:39px;display:grid;place-items:center;background:white;border:2px solid #d9e5f4;border-radius:9px;font-weight:800;color:#315a91}
+.track-cell.active{background:#ffe9a6;border-color:#e5b640;transform:scale(1.12)}
+@media(prefers-reduced-motion:reduce){.visual-item,.shape-svg{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -79,7 +95,38 @@ let current=0,passed=new Set();
 const flat=chapters.flatMap((c,ci)=>c.lessons.map((l,li)=>({c,ci,l,li})));
 const nav=document.getElementById("nav");
 chapters.forEach((c,ci)=>{const h=document.createElement("div");h.className="chapter";h.textContent=c.title;nav.appendChild(h);c.lessons.forEach((l,li)=>{const idx=flat.findIndex(x=>x.ci===ci&&x.li===li);const b=document.createElement("button");b.className="lesson";b.textContent=String(li+1).padStart(2,"0")+" "+l[0];b.addEventListener("click",()=>show(idx));b.dataset.index=idx;nav.appendChild(b)})});
-function show(i){current=Math.max(0,Math.min(flat.length-1,i));const x=flat[current],l=x.l;document.getElementById("chapterTag").textContent=x.c.en;document.getElementById("title").textContent=l[0];document.getElementById("intro").textContent=l[2];document.getElementById("keyword").textContent=l[1];document.getElementById("art").innerHTML=l[3].split("\\n").map(line=>'<span class="piece">'+line+'</span>').join("");document.getElementById("question").textContent=l[4];document.getElementById("answers").innerHTML="";document.getElementById("feedback").textContent=passed.has(current)?"已完成这道练习。可以再讲一遍你的思路！":"";document.getElementById("feedback").className="feedback "+(passed.has(current)?"good":"");document.getElementById("hint").textContent="提示："+l[7]+"　｜　课程参考："+l[8];l[5].forEach(a=>{const b=document.createElement("button");b.className="alt";b.textContent=a;b.addEventListener("click",()=>answer(a,l[6]));document.getElementById("answers").appendChild(b)});document.getElementById("lessonCount").textContent="第 "+(current+1)+" / "+flat.length+" 课";document.getElementById("sequence").textContent="课程 "+(current+1)+" / "+flat.length;document.getElementById("progressBar").style.width=(passed.size/flat.length*100)+"%";document.getElementById("prev").disabled=current===0;document.getElementById("next").disabled=current===flat.length-1;document.getElementById("prev").style.opacity=current===0?".4":"1";document.getElementById("next").style.opacity=current===flat.length-1?".4":"1";document.querySelectorAll(".lesson").forEach(b=>{b.classList.toggle("active",+b.dataset.index===current);b.classList.toggle("done",passed.has(+b.dataset.index))});}
+
+function renderVisual(l,x){
+ const host=document.getElementById("art");host.innerHTML="";
+ const scene=document.createElement("div");scene.className="visual-scene";host.appendChild(scene);
+ const tools=document.createElement("div");tools.className="visual-tools";host.appendChild(tools);
+ const note=document.createElement("div");note.className="visual-note";note.textContent="点一点图画，试着自己操作，再回答问题。";host.appendChild(note);
+ const chapter=x.ci, title=l[0].toLowerCase(), lines=l[3].split("\\n");
+ if(chapter===1){
+  const svgs=[
+   '<svg class="shape-svg" viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#ffd36b" stroke="#9a6a1d" stroke-width="4"/></svg>',
+   '<svg class="shape-svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="5" fill="#7ec8ff" stroke="#28639c" stroke-width="4"/></svg>',
+   '<svg class="shape-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="#ff9db1" stroke="#a43c5b" stroke-width="4"/></svg>',
+   '<svg class="shape-svg" viewBox="0 0 100 100"><rect x="8" y="22" width="84" height="56" rx="5" fill="#91d9ad" stroke="#31784d" stroke-width="4"/></svg>'
+  ];
+  svgs.forEach((svg,i)=>{const b=document.createElement("button");b.className="visual-item";b.innerHTML=svg;b.setAttribute("aria-label","图形 "+(i+1));b.onclick=()=>{b.classList.toggle("tapped");note.textContent="观察它的边、角和方向。"};scene.appendChild(b)});
+  const spin=document.createElement("button");spin.textContent="⟳ 旋转图形";spin.onclick=()=>scene.querySelectorAll(".shape-svg").forEach(s=>s.classList.toggle("spin"));tools.appendChild(spin);
+  const flip=document.createElement("button");flip.className="alt";flip.textContent="⇋ 镜像翻转";flip.onclick=()=>scene.querySelectorAll(".shape-svg").forEach(s=>s.classList.toggle("flip"));tools.appendChild(flip);
+  const reset=document.createElement("button");reset.className="alt";reset.textContent="重置";reset.onclick=()=>scene.querySelectorAll(".shape-svg").forEach(s=>s.classList.remove("spin","flip"));tools.appendChild(reset);
+ }else if(chapter===2){
+  lines.map(t=>t.trim()).filter(Boolean).forEach(line=>{const r=document.createElement("div");r.className="number-track";line.split(/\\s+/).filter(Boolean).forEach(v=>{const cell=document.createElement("button");cell.className="track-cell";cell.textContent=v;cell.onclick=()=>{cell.classList.toggle("active");note.textContent="把两组逐个配对，看看哪一边还有剩余。"};r.appendChild(cell)});scene.appendChild(r)});
+  const cmp=document.createElement("button");cmp.textContent="⚖️ 比一比";cmp.onclick=()=>{scene.querySelectorAll(".track-cell").forEach((e,i)=>e.classList.toggle("active",i%2===0));note.textContent="观察哪一组更多、较少，或一样多。"};tools.appendChild(cmp);
+  const clear=document.createElement("button");clear.className="alt";clear.textContent="清除标记";clear.onclick=()=>scene.querySelectorAll(".track-cell").forEach(e=>e.classList.remove("active"));tools.appendChild(clear);
+ }else{
+  const icons=["⭐","🐻","🐸","🍎","🟦","🟨","🔵","🟢","🟣","🟠"];
+  let count=title.includes("hundred")||title.includes("100")?20:Math.max(4,Math.min(10,(l[3].match(/\\S/g)||[]).length));
+  if(title.includes("ten frame")||title.includes("ten strip"))count=10;
+  for(let i=0;i<count;i++){const b=document.createElement("button");b.className="visual-item";b.textContent=icons[(i+x.li*2)%icons.length];b.style.animationDelay=(i*45)+"ms";b.setAttribute("aria-label","互动图案 "+(i+1));b.onclick=()=>{b.classList.toggle("tapped");note.textContent="你已经标记 "+scene.querySelectorAll(".tapped").length+" 个。继续一个一个数！"};scene.appendChild(b)}
+  const animate=document.createElement("button");animate.textContent="✨ 逐个点亮";animate.onclick=()=>{[...scene.children].forEach((el,i)=>setTimeout(()=>{el.classList.add("wiggle","tapped");setTimeout(()=>el.classList.remove("wiggle"),500)},i*100));note.textContent="跟着图画一起数：一个、两个、三个……"};tools.appendChild(animate);
+  const reset=document.createElement("button");reset.className="alt";reset.textContent="重新摆放";reset.onclick=()=>{scene.querySelectorAll(".visual-item").forEach(el=>el.classList.remove("tapped"));note.textContent="已经清空标记，再试一次吧。"};tools.appendChild(reset);
+ }
+}
+\nfunction show(i){current=Math.max(0,Math.min(flat.length-1,i));const x=flat[current],l=x.l;document.getElementById("chapterTag").textContent=x.c.en;document.getElementById("title").textContent=l[0];document.getElementById("intro").textContent=l[2];document.getElementById("keyword").textContent=l[1];renderVisual(l,x);document.getElementById("question").textContent=l[4];document.getElementById("answers").innerHTML="";document.getElementById("feedback").textContent=passed.has(current)?"已完成这道练习。可以再讲一遍你的思路！":"";document.getElementById("feedback").className="feedback "+(passed.has(current)?"good":"");document.getElementById("hint").textContent="提示："+l[7]+"　｜　课程参考："+l[8];l[5].forEach(a=>{const b=document.createElement("button");b.className="alt";b.textContent=a;b.addEventListener("click",()=>answer(a,l[6]));document.getElementById("answers").appendChild(b)});document.getElementById("lessonCount").textContent="第 "+(current+1)+" / "+flat.length+" 课";document.getElementById("sequence").textContent="课程 "+(current+1)+" / "+flat.length;document.getElementById("progressBar").style.width=(passed.size/flat.length*100)+"%";document.getElementById("prev").disabled=current===0;document.getElementById("next").disabled=current===flat.length-1;document.getElementById("prev").style.opacity=current===0?".4":"1";document.getElementById("next").style.opacity=current===flat.length-1?".4":"1";document.querySelectorAll(".lesson").forEach(b=>{b.classList.toggle("active",+b.dataset.index===current);b.classList.toggle("done",passed.has(+b.dataset.index))});}
 function answer(a,correct){const f=document.getElementById("feedback");if(a===correct){f.textContent="答对了！太棒了！请用自己的话说说为什么。";f.className="feedback good";passed.add(current);try{localStorage.setItem("ba1a-progress",JSON.stringify([...passed]))}catch(e){}document.querySelector('.lesson[data-index="'+current+'"]').classList.add("done");document.getElementById("progressBar").style.width=(passed.size/flat.length*100)+"%"}else{f.textContent="再想一想。可以看看图形，慢慢数一遍，再选择。";f.className="feedback bad"}}
 try{const saved=JSON.parse(localStorage.getItem("ba1a-progress")||"[]");saved.forEach(n=>{if(Number.isInteger(n)&&n>=0&&n<flat.length)passed.add(n)})}catch(e){}
 document.getElementById("prev").addEventListener("click",()=>show(current-1));document.getElementById("next").addEventListener("click",()=>show(current+1));show(0);
