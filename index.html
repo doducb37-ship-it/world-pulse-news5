@@ -100,33 +100,50 @@ function renderVisual(l,x){
  const host=document.getElementById("art");host.innerHTML="";
  const scene=document.createElement("div");scene.className="visual-scene";host.appendChild(scene);
  const tools=document.createElement("div");tools.className="visual-tools";host.appendChild(tools);
- const note=document.createElement("div");note.className="visual-note";note.textContent="点一点图画，试着自己操作，再回答问题。";host.appendChild(note);
- const chapter=x.ci, title=l[0].toLowerCase(), lines=l[3].split("\n");
- if(chapter===1){
-  const svgs=[
-   '<svg class="shape-svg" viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#ffd36b" stroke="#9a6a1d" stroke-width="4"/></svg>',
-   '<svg class="shape-svg" viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="5" fill="#7ec8ff" stroke="#28639c" stroke-width="4"/></svg>',
-   '<svg class="shape-svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="39" fill="#ff9db1" stroke="#a43c5b" stroke-width="4"/></svg>',
-   '<svg class="shape-svg" viewBox="0 0 100 100"><rect x="8" y="22" width="84" height="56" rx="5" fill="#91d9ad" stroke="#31784d" stroke-width="4"/></svg>'
-  ];
-  svgs.forEach((svg,i)=>{const b=document.createElement("button");b.className="visual-item";b.innerHTML=svg;b.setAttribute("aria-label","图形 "+(i+1));b.onclick=()=>{b.classList.toggle("tapped");note.textContent="观察它的边、角和方向。"};scene.appendChild(b)});
-  const spin=document.createElement("button");spin.textContent="⟳ 旋转图形";spin.onclick=()=>scene.querySelectorAll(".shape-svg").forEach(s=>s.classList.toggle("spin"));tools.appendChild(spin);
-  const flip=document.createElement("button");flip.className="alt";flip.textContent="⇋ 镜像翻转";flip.onclick=()=>scene.querySelectorAll(".shape-svg").forEach(s=>s.classList.toggle("flip"));tools.appendChild(flip);
-  const reset=document.createElement("button");reset.className="alt";reset.textContent="重置";reset.onclick=()=>scene.querySelectorAll(".shape-svg").forEach(s=>s.classList.remove("spin","flip"));tools.appendChild(reset);
- }else if(chapter===2){
-  lines.map(t=>t.trim()).filter(Boolean).forEach(line=>{const r=document.createElement("div");r.className="number-track";line.split(/\s+/).filter(Boolean).forEach(v=>{const cell=document.createElement("button");cell.className="track-cell";cell.textContent=v;cell.onclick=()=>{cell.classList.toggle("active");note.textContent="把两组逐个配对，看看哪一边还有剩余。"};r.appendChild(cell)});scene.appendChild(r)});
-  const cmp=document.createElement("button");cmp.textContent="⚖️ 比一比";cmp.onclick=()=>{scene.querySelectorAll(".track-cell").forEach((e,i)=>e.classList.toggle("active",i%2===0));note.textContent="观察哪一组更多、较少，或一样多。"};tools.appendChild(cmp);
-  const clear=document.createElement("button");clear.className="alt";clear.textContent="清除标记";clear.onclick=()=>scene.querySelectorAll(".track-cell").forEach(e=>e.classList.remove("active"));tools.appendChild(clear);
+ const note=document.createElement("div");note.className="visual-note";note.setAttribute("aria-live","polite");host.appendChild(note);
+ const chapter=x.ci, title=l[0].toLowerCase();
+ const addTool=(label,fn,alt=false)=>{const b=document.createElement("button");b.textContent=label;if(alt)b.className="alt";b.onclick=fn;tools.appendChild(b);return b};
+ const say=t=>note.textContent=t;
+ if(chapter===0){
+  const counts=[4,6,5,4,6,3,10,4,10,10,10,15,20,3],n=counts[x.li]||6;
+  const icons=["⭐","🟦","🐸","🍎","🔵","🟡","🟢","🐻"];let marked=0;
+  const counter=document.createElement("div");counter.className="pill";counter.textContent="已点数：0 / "+n;host.insertBefore(counter,scene);
+  for(let i=0;i<n;i++){const b=document.createElement("button");b.className="visual-item";b.textContent=icons[(i+x.li)%icons.length];b.setAttribute("aria-label","第 "+(i+1)+" 个，点击标记");b.onclick=()=>{if(b.classList.contains("tapped")){b.classList.remove("tapped");marked--}else{b.classList.add("tapped");marked++}counter.textContent="已点数："+marked+" / "+n;say(marked===n?"全部数到了！再检查有没有重复或漏数。":"点一个、数一个；数过的会亮起来。")};scene.appendChild(b)}
+  addTool("✨ 逐个点亮",()=>{[...scene.children].forEach((el,i)=>setTimeout(()=>{if(!el.classList.contains("tapped"))el.click()},i*90));say("跟着亮起的图案慢慢数，一个、两个、三个……")});
+  addTool("清空重数",()=>{marked=0;scene.querySelectorAll(".visual-item").forEach(el=>el.classList.remove("tapped"));counter.textContent="已点数：0 / "+n;say("重新开始。记得每个图案只数一次。")},true);
+  say(title.includes("ten frame")||title.includes("ten strip")?"十格挑战：点亮格子，看看离 10 还差几格。":"数数挑战：每点一个图案，就大声说出下一个数字。");
+ }else if(chapter===1){
+  const shapes=[{name:"三角形",svg:'<polygon points="50,8 92,88 8,88" fill="#ffd36b" stroke="#9a6a1d" stroke-width="4"/>'},{name:"正方形",svg:'<rect x="12" y="12" width="76" height="76" rx="5" fill="#7ec8ff" stroke="#28639c" stroke-width="4"/>'},{name:"圆形",svg:'<circle cx="50" cy="50" r="39" fill="#ff9db1" stroke="#a43c5b" stroke-width="4"/>'},{name:"长方形",svg:'<rect x="8" y="22" width="84" height="56" rx="5" fill="#91d9ad" stroke="#31784d" stroke-width="4"/>'}];
+  let selected=0,angle=0,flipped=false;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 100");svg.classList.add("shape-svg");svg.style.width="150px";svg.style.height="150px";
+  const shape=document.createElementNS("http://www.w3.org/2000/svg","g");svg.appendChild(shape);shape.innerHTML=shapes[0].svg;scene.appendChild(svg);
+  const label=document.createElement("div");label.className="pill";scene.appendChild(label);
+  const picker=document.createElement("div");picker.className="visual-tools";
+  shapes.forEach((s,i)=>{const b=document.createElement("button");b.className="alt";b.textContent=s.name;b.onclick=()=>{selected=i;shape.innerHTML=s.svg;angle=0;flipped=false;update();say("选中了"+s.name+"。试试旋转或镜像，观察它有没有变成别的图形。")};picker.appendChild(b)});host.insertBefore(picker,tools);
+  function update(){shape.setAttribute("transform",(flipped?"translate(100 0) scale(-1 1) ":"")+"rotate("+angle+" 50 50)");label.textContent="当前图形："+shapes[selected].name+" · 旋转 "+(angle%360)+"°"+(flipped?" · 镜像":"")}
+  update();
+  addTool("⟳ 转 90°",()=>{angle=(angle+90)%360;update();say("转了一 quarter turn（四分之一圈）。边和角的数量没有改变。")});
+  addTool("⇋ 镜像翻转",()=>{flipped=!flipped;update();say("像照镜子一样翻转了。形状没变，方向可能变了。")});
+  addTool("↺ 重置",()=>{angle=0;flipped=false;update();say("回到原来的方向。")},true);
+  say("图形实验室：先选一个图形，再旋转或镜像。说说它改变了什么、没改变什么。");
  }else{
-  const icons=["⭐","🐻","🐸","🍎","🟦","🟨","🔵","🟢","🟣","🟠"];
-  let count=title.includes("hundred")||title.includes("100")?20:Math.max(4,Math.min(10,(l[3].match(/\S/g)||[]).length));
-  if(title.includes("ten frame")||title.includes("ten strip"))count=10;
-  for(let i=0;i<count;i++){const b=document.createElement("button");b.className="visual-item";b.textContent=icons[(i+x.li*2)%icons.length];b.style.animationDelay=(i*45)+"ms";b.setAttribute("aria-label","互动图案 "+(i+1));b.onclick=()=>{b.classList.toggle("tapped");note.textContent="你已经标记 "+scene.querySelectorAll(".tapped").length+" 个。继续一个一个数！"};scene.appendChild(b)}
-  const animate=document.createElement("button");animate.textContent="✨ 逐个点亮";animate.onclick=()=>{[...scene.children].forEach((el,i)=>setTimeout(()=>{el.classList.add("wiggle","tapped");setTimeout(()=>el.classList.remove("wiggle"),500)},i*100));note.textContent="跟着图画一起数：一个、两个、三个……"};tools.appendChild(animate);
-  const reset=document.createElement("button");reset.className="alt";reset.textContent="重新摆放";reset.onclick=()=>{scene.querySelectorAll(".visual-item").forEach(el=>el.classList.remove("tapped"));note.textContent="已经清空标记，再试一次吧。"};tools.appendChild(reset);
+  const lines=l[3].split("\n").map(s=>s.trim()).filter(Boolean);
+  if(lines.length>1){
+   const groups=lines.slice(0,2).map(line=>line.split(/\s+/).filter(Boolean));
+   const pair=document.createElement("div");pair.style.display="flex";pair.style.gap="22px";pair.style.justifyContent="center";pair.style.flexWrap="wrap";scene.appendChild(pair);
+   groups.forEach((g,gi)=>{const col=document.createElement("div");col.style.minWidth="100px";const cap=document.createElement("div");cap.className="pill";cap.textContent=gi===0?"第一组":"第二组";col.appendChild(cap);const row=document.createElement("div");row.className="number-track";g.forEach(v=>{const cell=document.createElement("span");cell.className="track-cell";cell.textContent=v;row.appendChild(cell)});col.appendChild(row);pair.appendChild(col)});
+   addTool("⚖️ 一一配对",()=>{const a=pair.children[0].querySelectorAll(".track-cell"),b=pair.children[1].querySelectorAll(".track-cell");[...a].forEach((el,i)=>{el.classList.add("active");if(b[i])b[i].classList.add("active")});say(a.length===b.length?"每个都找到伙伴了！两组一样多。":(a.length>b.length?"第一组有剩余，第一组更多。":"第二组有剩余，第二组更多。"))});
+   addTool("清除配对",()=>pair.querySelectorAll(".track-cell").forEach(el=>el.classList.remove("active")),true);
+   say("比较挑战：观察两组，试着让每个图案找到一个伙伴。");
+  }else{
+   const tokens=(lines[0]||"").split(/\s+/).filter(Boolean);
+   tokens.forEach(v=>{const b=document.createElement("button");b.className="visual-item";b.textContent=v;b.onclick=()=>{b.classList.toggle("tapped");say("你选中了 "+v+"。比较时先看数量或数值，再说明理由。")};scene.appendChild(b)});
+   addTool("从小到大",()=>{const vals=tokens.map(v=>Number(v)).filter(Number.isFinite);say(vals.length>1?"从小到大是："+vals.sort((a,b)=>a-b).join("、")+"。":"先逐个比较，再决定谁更大或更长。")});
+   addTool("清除选择",()=>scene.querySelectorAll(".visual-item").forEach(el=>el.classList.remove("tapped")),true);
+   say("比较挑战：点选数字或图案，读一读，再说说你的判断。");
+  }
  }
 }
-
 function show(i){current=Math.max(0,Math.min(flat.length-1,i));const x=flat[current],l=x.l;document.getElementById("chapterTag").textContent=x.c.en;document.getElementById("title").textContent=l[0];document.getElementById("intro").textContent=l[2];document.getElementById("keyword").textContent=l[1];renderVisual(l,x);document.getElementById("question").textContent=l[4];document.getElementById("answers").innerHTML="";document.getElementById("feedback").textContent=passed.has(current)?"已完成这道练习。可以再讲一遍你的思路！":"";document.getElementById("feedback").className="feedback "+(passed.has(current)?"good":"");document.getElementById("hint").textContent="提示："+l[7]+"　｜　课程参考："+l[8];l[5].forEach(a=>{const b=document.createElement("button");b.className="alt";b.textContent=a;b.addEventListener("click",()=>answer(a,l[6]));document.getElementById("answers").appendChild(b)});document.getElementById("lessonCount").textContent="第 "+(current+1)+" / "+flat.length+" 课";document.getElementById("sequence").textContent="课程 "+(current+1)+" / "+flat.length;document.getElementById("progressBar").style.width=(passed.size/flat.length*100)+"%";document.getElementById("prev").disabled=current===0;document.getElementById("next").disabled=current===flat.length-1;document.getElementById("prev").style.opacity=current===0?".4":"1";document.getElementById("next").style.opacity=current===flat.length-1?".4":"1";document.querySelectorAll(".lesson").forEach(b=>{b.classList.toggle("active",+b.dataset.index===current);b.classList.toggle("done",passed.has(+b.dataset.index))});}
 function answer(a,correct){const f=document.getElementById("feedback");if(a===correct){f.textContent="答对了！太棒了！请用自己的话说说为什么。";f.className="feedback good";passed.add(current);try{localStorage.setItem("ba1a-progress",JSON.stringify([...passed]))}catch(e){}document.querySelector('.lesson[data-index="'+current+'"]').classList.add("done");document.getElementById("progressBar").style.width=(passed.size/flat.length*100)+"%"}else{f.textContent="再想一想。可以看看图形，慢慢数一遍，再选择。";f.className="feedback bad"}}
 try{const saved=JSON.parse(localStorage.getItem("ba1a-progress")||"[]");saved.forEach(n=>{if(Number.isInteger(n)&&n>=0&&n<flat.length)passed.add(n)})}catch(e){}
