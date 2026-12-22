@@ -98,49 +98,39 @@ chapters.forEach((c,ci)=>{const h=document.createElement("div");h.className="cha
 
 function renderVisual(l,x){
  const host=document.getElementById("art");host.innerHTML="";
- const scene=document.createElement("div");scene.className="visual-scene";host.appendChild(scene);
+ const scene=document.createElement("div");scene.className="visual-scene";scene.style.whiteSpace="pre-line";host.appendChild(scene);
  const tools=document.createElement("div");tools.className="visual-tools";host.appendChild(tools);
  const note=document.createElement("div");note.className="visual-note";note.setAttribute("aria-live","polite");host.appendChild(note);
- const chapter=x.ci, title=l[0].toLowerCase();
- const addTool=(label,fn,alt=false)=>{const b=document.createElement("button");b.textContent=label;if(alt)b.className="alt";b.onclick=fn;tools.appendChild(b);return b};
  const say=t=>note.textContent=t;
- if(chapter===0){
-  const counts=[4,6,5,4,6,3,10,4,10,10,10,15,20,3],n=counts[x.li]||6;
-  const icons=["⭐","🟦","🐸","🍎","🔵","🟡","🟢","🐻"];let marked=0;
-  const counter=document.createElement("div");counter.className="pill";counter.textContent="已点数：0 / "+n;host.insertBefore(counter,scene);
-  for(let i=0;i<n;i++){const b=document.createElement("button");b.className="visual-item";b.textContent=icons[(i+x.li)%icons.length];b.setAttribute("aria-label","第 "+(i+1)+" 个，点击标记");b.onclick=()=>{if(b.classList.contains("tapped")){b.classList.remove("tapped");marked--}else{b.classList.add("tapped");marked++}counter.textContent="已点数："+marked+" / "+n;say(marked===n?"全部数到了！再检查有没有重复或漏数。":"点一个、数一个；数过的会亮起来。")};scene.appendChild(b)}
-  addTool("✨ 逐个点亮",()=>{[...scene.children].forEach((el,i)=>setTimeout(()=>{if(!el.classList.contains("tapped"))el.click()},i*90));say("跟着亮起的图案慢慢数，一个、两个、三个……")});
-  addTool("清空重数",()=>{marked=0;scene.querySelectorAll(".visual-item").forEach(el=>el.classList.remove("tapped"));counter.textContent="已点数：0 / "+n;say("重新开始。记得每个图案只数一次。")},true);
-  say(title.includes("ten frame")||title.includes("ten strip")?"十格挑战：点亮格子，看看离 10 还差几格。":"数数挑战：每点一个图案，就大声说出下一个数字。");
- }else if(chapter===1){
-  const shapes=[{name:"三角形",svg:'<polygon points="50,8 92,88 8,88" fill="#ffd36b" stroke="#9a6a1d" stroke-width="4"/>'},{name:"正方形",svg:'<rect x="12" y="12" width="76" height="76" rx="5" fill="#7ec8ff" stroke="#28639c" stroke-width="4"/>'},{name:"圆形",svg:'<circle cx="50" cy="50" r="39" fill="#ff9db1" stroke="#a43c5b" stroke-width="4"/>'},{name:"长方形",svg:'<rect x="8" y="22" width="84" height="56" rx="5" fill="#91d9ad" stroke="#31784d" stroke-width="4"/>'}];
-  let selected=0,angle=0,flipped=false;
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 100 100");svg.classList.add("shape-svg");svg.style.width="150px";svg.style.height="150px";
-  const shape=document.createElementNS("http://www.w3.org/2000/svg","g");svg.appendChild(shape);shape.innerHTML=shapes[0].svg;scene.appendChild(svg);
-  const label=document.createElement("div");label.className="pill";scene.appendChild(label);
-  const picker=document.createElement("div");picker.className="visual-tools";
-  shapes.forEach((s,i)=>{const b=document.createElement("button");b.className="alt";b.textContent=s.name;b.onclick=()=>{selected=i;shape.innerHTML=s.svg;angle=0;flipped=false;update();say("选中了"+s.name+"。试试旋转或镜像，观察它有没有变成别的图形。")};picker.appendChild(b)});host.insertBefore(picker,tools);
-  function update(){shape.setAttribute("transform",(flipped?"translate(100 0) scale(-1 1) ":"")+"rotate("+angle+" 50 50)");label.textContent="当前图形："+shapes[selected].name+" · 旋转 "+(angle%360)+"°"+(flipped?" · 镜像":"")}
-  update();
-  addTool("⟳ 转 90°",()=>{angle=(angle+90)%360;update();say("转了一 quarter turn（四分之一圈）。边和角的数量没有改变。")});
-  addTool("⇋ 镜像翻转",()=>{flipped=!flipped;update();say("像照镜子一样翻转了。形状没变，方向可能变了。")});
-  addTool("↺ 重置",()=>{angle=0;flipped=false;update();say("回到原来的方向。")},true);
-  say("图形实验室：先选一个图形，再旋转或镜像。说说它改变了什么、没改变什么。");
+ const addTool=(label,fn,alt=false)=>{const b=document.createElement("button");b.textContent=label;if(alt)b.className="alt";b.onclick=fn;tools.appendChild(b)};
+ // 以本课题目中的原始示意为唯一视觉来源，避免用通用图案替代题目内容。
+ const source=String(l[3]||"").trim();
+ const rows=source.split("\n").map(s=>s.trim()).filter(Boolean);
+ const chapter=x.ci, lesson=x.li;
+ if(chapter===1 && (lesson===3 || lesson===4)){
+  const stage=document.createElement("div");stage.textContent=source;stage.style.fontSize="clamp(30px,7vw,54px)";stage.style.padding="18px";stage.style.transition="transform .35s";scene.appendChild(stage);
+  let angle=0,flip=false;
+  addTool("⟳ 转 90°",()=>{angle=(angle+90)%360;stage.style.transform="rotate("+angle+"deg) scaleX("+(flip?-1:1)+")";say("旋转了 90°。观察方向变化，图形本身没有改变。")});
+  addTool("⇋ 镜像翻转",()=>{flip=!flip;stage.style.transform="rotate("+angle+"deg) scaleX("+(flip?-1:1)+")";say("已镜像翻转。比较翻转前后的方向。")});
+  addTool("↺ 重置",()=>{angle=0;flip=false;stage.style.transform="none";say("恢复题目中的原始方向。")},true);
+  say(lesson===3?"观察箭头旋转后的指向。":"观察左右方向如何像照镜子一样交换。");
  }else{
-  const lines=l[3].split("\n").map(s=>s.trim()).filter(Boolean);
-  if(lines.length>1){
-   const groups=lines.slice(0,2).map(line=>line.split(/\s+/).filter(Boolean));
-   const pair=document.createElement("div");pair.style.display="flex";pair.style.gap="22px";pair.style.justifyContent="center";pair.style.flexWrap="wrap";scene.appendChild(pair);
-   groups.forEach((g,gi)=>{const col=document.createElement("div");col.style.minWidth="100px";const cap=document.createElement("div");cap.className="pill";cap.textContent=gi===0?"第一组":"第二组";col.appendChild(cap);const row=document.createElement("div");row.className="number-track";g.forEach(v=>{const cell=document.createElement("span");cell.className="track-cell";cell.textContent=v;row.appendChild(cell)});col.appendChild(row);pair.appendChild(col)});
-   addTool("⚖️ 一一配对",()=>{const a=pair.children[0].querySelectorAll(".track-cell"),b=pair.children[1].querySelectorAll(".track-cell");[...a].forEach((el,i)=>{el.classList.add("active");if(b[i])b[i].classList.add("active")});say(a.length===b.length?"每个都找到伙伴了！两组一样多。":(a.length>b.length?"第一组有剩余，第一组更多。":"第二组有剩余，第二组更多。"))});
-   addTool("清除配对",()=>pair.querySelectorAll(".track-cell").forEach(el=>el.classList.remove("active")),true);
-   say("比较挑战：观察两组，试着让每个图案找到一个伙伴。");
+  const tokens=rows.flatMap(row=>row.split(/\s+/).filter(Boolean));
+  tokens.forEach((token,i)=>{const b=document.createElement("button");b.className="visual-item";b.textContent=token;b.setAttribute("aria-label","示意项目："+token+"，点击标记");b.onclick=()=>{b.classList.toggle("tapped");say("已标记："+token+"。请回到题目，逐个核对。")};scene.appendChild(b)});
+  if(chapter===0){
+   const count=document.createElement("div");count.className="pill";count.textContent="已标记 0 / "+tokens.length;host.insertBefore(count,scene);
+   const refresh=()=>{count.textContent="已标记 "+scene.querySelectorAll(".tapped").length+" / "+tokens.length};
+   scene.addEventListener("click",refresh);
+   addTool("清空标记",()=>{scene.querySelectorAll(".tapped").forEach(el=>el.classList.remove("tapped"));refresh();say("标记已清空，可以重新数。")},true);
+   addTool("逐个点亮",()=>{const items=[...scene.children];items.forEach((el,i)=>setTimeout(()=>{if(!el.classList.contains("tapped"))el.click()},i*180));say("跟着图案逐个数，每个只数一次。")});
+   say("点一个、数一个；图案与题目保持一致。");
+  }else if(chapter===2){
+   addTool("一一配对提示",()=>{const items=[...scene.children];items.forEach((el,i)=>{if(i%2===0)el.classList.add("tapped")});say("试着给每个项目找一个伙伴，看看是否有剩余。")});
+   addTool("清除标记",()=>{scene.querySelectorAll(".tapped").forEach(el=>el.classList.remove("tapped"));say("已清除标记。")},true);
+   say("点击题目中的图案进行标记，再比较数量、大小或长度。");
   }else{
-   const tokens=(lines[0]||"").split(/\s+/).filter(Boolean);
-   tokens.forEach(v=>{const b=document.createElement("button");b.className="visual-item";b.textContent=v;b.onclick=()=>{b.classList.toggle("tapped");say("你选中了 "+v+"。比较时先看数量或数值，再说明理由。")};scene.appendChild(b)});
-   addTool("从小到大",()=>{const vals=tokens.map(v=>Number(v)).filter(Number.isFinite);say(vals.length>1?"从小到大是："+vals.sort((a,b)=>a-b).join("、")+"。":"先逐个比较，再决定谁更大或更长。")});
-   addTool("清除选择",()=>scene.querySelectorAll(".visual-item").forEach(el=>el.classList.remove("tapped")),true);
-   say("比较挑战：点选数字或图案，读一读，再说说你的判断。");
+   addTool("清除标记",()=>{scene.querySelectorAll(".tapped").forEach(el=>el.classList.remove("tapped"));say("已清除标记。")},true);
+   say("点击图案观察；请结合本课问题说出判断理由。");
   }
  }
 }
