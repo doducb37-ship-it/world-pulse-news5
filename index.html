@@ -101,7 +101,7 @@ function renderVisual(l,x){
  const scene=document.createElement("div");scene.className="visual-scene";host.appendChild(scene);
  const tools=document.createElement("div");tools.className="visual-tools";host.appendChild(tools);
  const note=document.createElement("div");note.className="visual-note";note.textContent="点一点图画，试着自己操作，再回答问题。";host.appendChild(note);
- const chapter=x.ci, title=l[0].toLowerCase(), lines=l[3].split("\\n");
+ const chapter=x.ci, title=l[0].toLowerCase(), lines=l[3].split("\n");
  if(chapter===1){
   const svgs=[
    '<svg class="shape-svg" viewBox="0 0 100 100"><polygon points="50,8 92,88 8,88" fill="#ffd36b" stroke="#9a6a1d" stroke-width="4"/></svg>',
