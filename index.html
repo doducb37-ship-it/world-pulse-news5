@@ -118,12 +118,16 @@ function renderVisual(l,x){
   const tokens=rows.flatMap(row=>row.split(/\s+/).filter(Boolean));
   tokens.forEach((token,i)=>{const b=document.createElement("button");b.className="visual-item";b.textContent=token;b.setAttribute("aria-label","示意项目："+token+"，点击标记");b.onclick=()=>{b.classList.toggle("tapped");say("已标记："+token+"。请回到题目，逐个核对。")};scene.appendChild(b)});
   if(chapter===0){
-   const count=document.createElement("div");count.className="pill";count.textContent="已标记 0 / "+tokens.length;host.insertBefore(count,scene);
-   const refresh=()=>{count.textContent="已标记 "+scene.querySelectorAll(".tapped").length+" / "+tokens.length};
-   scene.addEventListener("click",refresh);
+   const countable=[0,1,2,3,4,7,8,11].includes(lesson);
+   let count=null,refresh=()=>{};
+   if(countable){
+    count=document.createElement("div");count.className="pill";count.textContent="已标记 0 / "+tokens.length;host.insertBefore(count,scene);
+    refresh=()=>{count.textContent="已标记 "+scene.querySelectorAll(".tapped").length+" / "+tokens.length};
+    scene.addEventListener("click",refresh);
+   }
    addTool("清空标记",()=>{scene.querySelectorAll(".tapped").forEach(el=>el.classList.remove("tapped"));refresh();say("标记已清空，可以重新数。")},true);
-   addTool("逐个点亮",()=>{const items=[...scene.children];items.forEach((el,i)=>setTimeout(()=>{if(!el.classList.contains("tapped"))el.click()},i*180));say("跟着图案逐个数，每个只数一次。")});
-   say("点一个、数一个；图案与题目保持一致。");
+   addTool("逐个点亮",()=>{const items=[...scene.children];items.forEach((el,i)=>setTimeout(()=>{if(!el.classList.contains("tapped"))el.click()},i*180));say("跟着图案逐个观察；每个对象只标记一次。")});
+   say(countable?"点一个、数一个；图案与题目保持一致。":"观察每个图示代表的数量或关系，不把图标个数误当成题目答案。");
   }else if(chapter===2){
    addTool("一一配对提示",()=>{const items=[...scene.children];items.forEach((el,i)=>{if(i%2===0)el.classList.add("tapped")});say("试着给每个项目找一个伙伴，看看是否有剩余。")});
    addTool("清除标记",()=>{scene.querySelectorAll(".tapped").forEach(el=>el.classList.remove("tapped"));say("已清除标记。")},true);
